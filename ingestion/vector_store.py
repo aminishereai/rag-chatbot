@@ -21,7 +21,7 @@ class VectorStore:
         self.vectorstore.save_local(self.save_path)
 
     def load(self):
-        self.vectorstore.load_local(self.save_path)
+        self.vectorstore.load_local(self.save_path,self.embedding_model ,allow_dangerous_deserialization = True)
 
 
     def add_embeddings(self , text_embeddings , chunks):
