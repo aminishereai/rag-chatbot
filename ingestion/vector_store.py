@@ -21,16 +21,18 @@ class VectorStore:
         self.vectorstore.save_local(self.save_path)
 
     def load(self):
-        self.vectorstore.load_local(self.save_path,self.embedding_model ,allow_dangerous_deserialization = True)
-
+        self.vectorstore = FAISS.load_local(
+        self.save_path,
+        self.embedding_model,
+        allow_dangerous_deserialization=True
+)
 
     def add_embeddings(self , text_embeddings , chunks):
         metadatas = [chunk.metadata for chunk in chunks]
         uuid = [f'{uuid4()}{x}' for x in range(len(chunks))]
 
-        self.vectorstore.afrom_embeddings(
+        self.vectorstore.add_embeddings(
             text_embeddings , 
-            embedding= self.embedding_model,
             metadatas= metadatas,
             ids = uuid,
 
@@ -43,9 +45,8 @@ class VectorStore:
         uuid = [f'{uuid4()}{x}' for x in range(len(chunks))]
         contents= [chunk.page_content for chunk in chunks]
 
-        self.vectorstore.afrom_texts(
+        self.vectorstore.add_texts(
             contents, 
-            embedding= self.embedding_model,
             metadatas= metadatas,
             ids = uuid,
             
