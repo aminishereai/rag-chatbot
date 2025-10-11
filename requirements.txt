@@ -1,0 +1,12 @@
+langchain
+langchain-core
+langchain-community
+pypdf
+chromadb
+sentence-transformers
+faiss-cpu
+uuid
+unstructured
+pdfminer.six
+pillow-heif
+transformers
