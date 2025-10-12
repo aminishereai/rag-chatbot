@@ -11,3 +11,4 @@ pdfminer.six
 pillow-heif
 transformers
 huggingface[hf-xt]
+torch

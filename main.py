@@ -1,16 +1,20 @@
+import os
 from ingestion.loader import data_loader 
 from ingestion.splitter import chunk_documents
-from ingestion.embedder import EmbeddingManager
 from ingestion.vector_store import VectorStore
-import os
 from rag.retriever import retrieve_chunks_and_make_prompt
 from rag.generator import generate_answer
 from transformers import pipeline
 
-generator_pipeline = pipeline('text2text-generation' , model  ="google/flan-t5-xl" )
+# Load generator model once globally
+generator_pipeline = pipeline("text2text-generation", model="google/flan-t5-xl")
 
-def ingestion(dir='data' , persist =r'data\faiss_index'):
-    docs = data_loader(dir)
+PERSIST_DIR = os.path.join("data", "faiss_index")
+
+
+def ingestion(data_dir="data", persist=PERSIST_DIR):
+    """Load documents, split into chunks, and update FAISS index."""
+    docs = data_loader(data_dir)
     chunks = chunk_documents(docs)
     vectorstore = VectorStore(persist)
     if os.path.exists(persist):
@@ -18,29 +22,36 @@ def ingestion(dir='data' , persist =r'data\faiss_index'):
 
     vectorstore.add_chunks(chunks)
     vectorstore.save()
-    print("Data Ingestion Completed Succesfully !!!")
+    print(f"✅ Data ingestion completed successfully! {len(chunks)} chunks added.")
+    return vectorstore  # return the in-memory store
 
 
-    
+def rag(query, vector_store, generator_pipeline, k=5, max_tokens=500):
+    """Run a RAG query using an in-memory vector store."""
+    prompt, sources = retrieve_chunks_and_make_prompt(query, vector_store, k=k)
+    response = generate_answer(prompt, generator_pipeline, max_new_tokens=max_tokens)
 
-def rag(query ,generator_pipeline , k = 5 ,persist = r'data\faiss_index' ,max_tokens = 1000  ):
-    vector_store = VectorStore(persist)
-    vector_store.load()
-    prompt = retrieve_chunks_and_make_prompt(query , vector_store , k = k )
-    response = generate_answer(prompt ,generator_pipeline, max_new_tokens=max_tokens)
-    print(response)
+    print("\n❓ Query:", query)
+    print("📂 Sources:", "; ".join(sources))
+    print("💡 Answer:", response)
+    print("-" * 60)
 
-persist = os.path.join('data' , 'faiss_index')
+
 def main():
-    ingestion(persist = persist)
+    try:
+        # Ingest once and keep vector store in memory
+        vector_store = ingestion(persist=PERSIST_DIR)
 
-    while True:
-        query = input("Hi how may i help you ? :") 
-        if query.strip().lower() == '<quit>':
-            break   
-        rag(query ,generator_pipeline, persist = persist)
-        
+        while True:
+            query = input("\nHi, how may I help you? (type <quit> to exit): ")
+            if query.strip().lower() == "<quit>":
+                break
+            rag(query, vector_store, generator_pipeline)
+
+    except Exception as e:
+        print(f"⚠️ Error generating response: {e}")
+
 
 if __name__ == "__main__":
     main()
-    print('Done')
+    print("Done ✅")

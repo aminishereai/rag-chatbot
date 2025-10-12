@@ -5,6 +5,7 @@ build/
 dist/
 wheels/
 *.egg-info
+data/faiss_index/
 
 # Virtual environments
 .venv

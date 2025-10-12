@@ -1,47 +1,69 @@
 import os
-from langchain_community.document_loaders import PyPDFLoader , TextLoader , Docx2txtLoader , UnstructuredExcelLoader
 from pathlib import Path
+from langchain_community.document_loaders import (
+    PyPDFLoader,
+    TextLoader,
+    Docx2txtLoader,
+    UnstructuredExcelLoader,
+)
 
-
-
-
-def data_loader(directory):
+def data_loader(directory: str):
+    """
+    Loads documents from a directory and attaches metadata.
+    Supports: PDF, TXT, DOCX, XLSX
+    """
     documents = []
-    for file in os.listdir(directory):
-        file_path = os.path.join(directory, file)
-        if file.endswith(('.pdf')):
-                try:
-                    loader = PyPDFLoader(file_path)
-                    loaded = loader.load()
-                    documents.extend(loaded)
-                except Exception as e:
-                     print(f'Error loading file {e}')
-                    
+    directory = Path(directory)
 
-        elif file.endswith(('.txt')):
-            try:
-                loader  = TextLoader(file_path , encoding= 'utf-8' )
+    for file_path in directory.iterdir():
+        if not file_path.is_file():
+            continue
+
+        try:
+            if file_path.suffix.lower() == ".pdf":
+                loader = PyPDFLoader(str(file_path))
                 loaded = loader.load()
+                # Add metadata: source filename + page
+                for i, doc in enumerate(loaded, 1):
+                    doc.metadata.update({
+                        "source": file_path.name,
+                        "page": i,
+                        "type": "pdf"
+                    })
                 documents.extend(loaded)
-            except Exception as e:
-                     print(f'Error loading file {e}')
 
-        elif file.endswith((".docx")):
-            try:
-                loader = Docx2txtLoader(file_path)
+            elif file_path.suffix.lower() == ".txt":
+                loader = TextLoader(str(file_path), encoding="utf-8")
                 loaded = loader.load()
+                for doc in loaded:
+                    doc.metadata.update({
+                        "source": file_path.name,
+                        "type": "text"
+                    })
                 documents.extend(loaded)
-            except Exception as e:
-                     print(f'Error loading file {e}')
 
-        
-        elif file.endswith(('.xlsx')):
-            try:
-                loader = UnstructuredExcelLoader(file_path)
+            elif file_path.suffix.lower() == ".docx":
+                loader = Docx2txtLoader(str(file_path))
                 loaded = loader.load()
+                for doc in loaded:
+                    doc.metadata.update({
+                        "source": file_path.name,
+                        "type": "docx"
+                    })
                 documents.extend(loaded)
-            except Exception as e:
-                     print(f'Error loading file {e}')
 
+            elif file_path.suffix.lower() == ".xlsx":
+                loader = UnstructuredExcelLoader(str(file_path))
+                loaded = loader.load()
+                for doc in loaded:
+                    doc.metadata.update({
+                        "source": file_path.name,
+                        "type": "excel"
+                    })
+                documents.extend(loaded)
+
+        except Exception as e:
+            print(f"⚠️ Error loading {file_path.name}: {e}")
+
+    print(f"(DEBUG) Loaded {len(documents)} documents from {directory}")
     return documents
-
