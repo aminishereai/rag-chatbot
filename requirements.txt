@@ -10,3 +10,4 @@ unstructured
 pdfminer.six
 pillow-heif
 transformers
+huggingface[hf-xt]

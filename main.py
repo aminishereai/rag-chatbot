@@ -5,6 +5,9 @@ from ingestion.vector_store import VectorStore
 import os
 from rag.retriever import retrieve_chunks_and_make_prompt
 from rag.generator import generate_answer
+from transformers import pipeline
+
+generator_pipeline = pipeline('text2text-generation' , model  ="google/flan-t5-xl" )
 
 def ingestion(dir='data' , persist =r'data\faiss_index'):
     docs = data_loader(dir)
@@ -20,11 +23,11 @@ def ingestion(dir='data' , persist =r'data\faiss_index'):
 
     
 
-def rag(query , k = 5 ,persist = r'data\faiss_index' , max_tokens = 100 , model_name = "google/flan-t5-base"):
+def rag(query ,generator_pipeline , k = 5 ,persist = r'data\faiss_index' ,max_tokens = 1000  ):
     vector_store = VectorStore(persist)
     vector_store.load()
     prompt = retrieve_chunks_and_make_prompt(query , vector_store , k = k )
-    response = generate_answer(prompt , model_name = model_name , max_new_tokens=max_tokens)
+    response = generate_answer(prompt ,generator_pipeline, max_new_tokens=max_tokens)
     print(response)
 
 persist = os.path.join('data' , 'faiss_index')
@@ -33,9 +36,9 @@ def main():
 
     while True:
         query = input("Hi how may i help you ? :") 
-        if query == '<quit>':
+        if query.strip().lower() == '<quit>':
             break   
-        rag(query , persist = persist)
+        rag(query ,generator_pipeline, persist = persist)
         
 
 if __name__ == "__main__":
