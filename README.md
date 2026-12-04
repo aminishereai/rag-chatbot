@@ -1,115 +1,105 @@
-# 📘 Retrieval-Augmented Generation (RAG) Chatbot
+# RAG Chatbot
 
-A modular **Retrieval-Augmented Generation (RAG)** system built with **LangChain, HuggingFace, and FAISS**.  
-This chatbot ingests documents, stores them in a vector database, retrieves the most relevant chunks, and generates context-aware answers.
+A local retrieval-augmented generation (RAG) chatbot that answers questions about your own documents and cites the file and page each answer came from. It runs entirely on your machine with open models: no API keys, no data leaves your laptop.
 
----
+Built with **LangChain**, **FAISS**, **sentence-transformers** and **Hugging Face Transformers**.
 
-## 🚀 Features
-- **Document ingestion pipeline** (load, split, embed, store)
-- **FAISS vector store** for efficient similarity search
-- **Retriever module** to fetch relevant chunks
-- **Generator module** powered by HuggingFace models (e.g., `flan-t5-base`)
-- **Interactive CLI chatbot** with persistent FAISS index
-- Modular design for easy extension and scaling
+## How it works
 
----
-
-## 🗂️ Project Structure
 ```
-rag-chatbot/
-│
-├── ingestion/
-│   ├── loader.py          # Load documents
-│   ├── splitter.py        # Split into chunks
-│   ├── embedder.py        # Embedding manager
-│   └── vector_store.py    # FAISS vector store wrapper
-│
-├── rag/
-│   ├── retriever.py       # Retrieve chunks & build prompt
-│   └── generator.py       # Generate answers with HuggingFace
-│
-├── data/                  # Sample documents
-├── main.py                # Entry point (chatbot loop)
-├── requirements.txt       # Dependencies
-├── test_rag.py            # Quick validation script
-└── README.md              # Project overview
+ data/*.pdf|txt|docx|xlsx
+          │  ingestion/loader.py      load files, attach source + page metadata
+          ▼
+   chunks (1000 chars, 200 overlap)   ingestion/splitter.py
+          │  ingestion/vector_store.py
+          ▼
+ all-MiniLM-L6-v2 embeddings ──► FAISS IndexFlatL2  (saved to data/faiss_index/)
+                                        │
+ question ──► embed ──► top-k chunks ───┘   rag/retriever.py
+                              │
+                              ▼
+      grounded prompt: "answer ONLY from this context, cite sources"
+                              │  rag/generator.py
+                              ▼
+               google/flan-t5 ──► answer + sources
 ```
 
----
+- **Ingestion**: loads PDF, TXT, DOCX and XLSX files, keeping the filename and page number on every chunk so answers can be traced back.
+- **Retrieval**: embeds the question with the same model and pulls the closest chunks from FAISS by L2 distance.
+- **Generation**: builds a prompt that tells the model to answer only from the retrieved context and to say "I don't know" otherwise, then prints the answer with its sources.
 
-## ⚙️ Installation
-Clone the repo and install dependencies:
+## Quick start
+
+Requires Python 3.11+.
+
 ```bash
-git clone https://github.com/<your-username>/rag-chatbot.git
+git clone https://github.com/aminishereai/rag-chatbot.git
 cd rag-chatbot
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+
+python main.py
 ```
 
----
-
-## ▶️ Usage
-1. Place your documents in the `data/` folder.
-2. Run the chatbot:
-   ```bash
-   python main.py
-   ```
-3. Ask questions interactively:
-   ```
-   Hi how may I help you? : What is retrieval-augmented generation?
-   ```
+The first run downloads the embedding model (~90 MB) and `flan-t5-base` (~1 GB) from Hugging Face. The repo ships with one sample document (`data/rag_and_faiss.txt`) so it works straight away. Drop your own PDFs, text, Word or Excel files into `data/` to chat with them instead. The index is rebuilt on each start, so it always matches what is in the folder.
 
 Type `<quit>` to exit.
 
----
+### Configuration
 
-## 🧪 Example
-**Query:**
+| Variable | Default | What it does |
+|---|---|---|
+| `RAG_MODEL` | `google/flan-t5-base` | Generator model. `google/flan-t5-large` gives better answers if you have the RAM. |
+| `RAG_DATA_DIR` | `data` | Folder of documents to index. |
+
+## Demo
+
+<!-- demo GIF goes here: record `python main.py` answering a question about data/rag_and_faiss.txt -->
+
+Each answer is printed with the documents it was drawn from:
+
 ```
-What is FAISS used for?
+❓ Query: What is FAISS used for?
+📂 Sources: rag_and_faiss.txt, page N/A
+💡 Answer: <generated answer, grounded in the retrieved chunks>
 ```
 
-**Response:**
-```
-FAISS (Facebook AI Similarity Search) is a library for efficient similarity search and clustering of dense vectors. In this RAG pipeline, it stores embeddings of document chunks and retrieves the most relevant ones for a given query.
-```
+A scripted check that indexes `data/` and runs three sample questions:
 
----
-
-## 📊 Demo
-- [ ] Add a short terminal screenshot or GIF here  
-- [ ] (Optional) Record a 1–2 min demo video and link it
-
----
-
-## 🔮 Future Improvements
-- Web UI with **Gradio/Streamlit**
-- Support for larger context models 
-- Evaluation metrics for retrieval quality
-- Dockerized deployment
-
----
-
-## 🛠️ Tech Stack
-- **LangChain** – orchestration
-- **HuggingFace Transformers** – embeddings & generation
-- **FAISS** – vector similarity search
-- **Python 3.13**
-
----
-
-## ✅ Validation
-To prove this works, run:
 ```bash
-python test_rag.py
+python test.py
 ```
-This script will:
-- Ingest sample data
-- Run a few queries
-- Print responses
 
----
+## Project structure
 
-## 👤 Author
-Built by **Amin** — passionate about AI, NLP, and building intelligent systems.  
-Connect with me on [LinkedIn](https://linkedin.com/) or check out my other projects on [GitHub](https://github.com/aminishereai).
+```
+rag-chatbot/
+├── ingestion/
+│   ├── loader.py         # load PDF/TXT/DOCX/XLSX with source metadata
+│   ├── splitter.py       # recursive character chunking
+│   ├── embedder.py       # standalone sentence-transformers wrapper
+│   └── vector_store.py   # FAISS wrapper: build, save, load, search
+├── rag/
+│   ├── retriever.py      # top-k retrieval + grounded prompt with citations
+│   └── generator.py      # Hugging Face text2text generation
+├── data/                 # your documents (sample included)
+├── main.py               # interactive chat loop
+└── test.py               # scripted end-to-end check
+```
+
+## Design choices
+
+- **Fully local**: embeddings and generation run on CPU with open weights, so private documents never leave the machine.
+- **Citations by construction**: source and page metadata are attached at load time and carried through to the prompt and the printed answer.
+- **Exact search**: `IndexFlatL2` is exact and fast enough for personal document sets. Swapping in an IVF or HNSW index is a one-line change in `vector_store.py`.
+
+## Roadmap
+
+- Retrieval evaluation (hit rate / MRR on a labelled question set)
+- Reranking retrieved chunks with a cross-encoder
+- Incremental indexing instead of a rebuild on start
+- Gradio web UI
+
+## Author
+
+Built by [Amin Giri](https://github.com/aminishereai).

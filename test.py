@@ -25,7 +25,6 @@ def run_test():
     docs = data_loader("data")
     chunks = chunk_documents(docs)
     vector_store = VectorStore(PERSIST_DIR)
-    vector_store.load()
     vector_store.add_chunks(chunks)
     vector_store.save()
     print(f"✅ Ingestion complete: {len(chunks)} chunks added")
@@ -53,7 +52,7 @@ def run_test():
             print(f"  - {s}")
 
         # Generate answer
-        answer = generate_answer(prompt, generator_pipeline, max_tokens=150)
+        answer = generate_answer(prompt, generator_pipeline, max_new_tokens=150)
 
         print("\n💡 Generated Answer:")
         print(answer)

@@ -1,13 +1,7 @@
-
-# from transformers import AutoTokenizer
-# tokenizer = AutoTokenizer.from_pretrained("google/flan-t5-base")
-
-def generate_answer(prompt : str , generator_pipeline , max_new_tokens : int = 100):
+def generate_answer(prompt: str, generator_pipeline, max_new_tokens: int = 256) -> str:
+    """Run the Hugging Face text2text pipeline on a prompt and return the generated text."""
     try:
-        # tokens = tokenizer(prompt, truncation=True, max_length=512)
-        # prompt = tokenizer.decode(tokens["input_ids"])
-        response = generator_pipeline(prompt , max_new_tokens = max_new_tokens)
-        return response[0]['generated_text']
-    except Exception as e:
-        print(f"Error generating response {e}")
-        
+        response = generator_pipeline(prompt, max_new_tokens=max_new_tokens, truncation=True)
+        return response[0]["generated_text"]
+    except Exception as e:  # keep the chat loop alive on a bad generation
+        return f"⚠️ Error generating response: {e}"

@@ -1,0 +1,15 @@
+Retrieval-Augmented Generation (RAG)
+
+Retrieval-augmented generation is a technique that gives a language model access to external documents at question time. Instead of relying only on what the model memorised during training, a RAG system first retrieves the passages most relevant to the user's question and then asks the model to answer using only those passages. This reduces hallucinations, lets the system answer questions about private or recent documents, and makes it possible to cite the sources behind each answer.
+
+A typical RAG pipeline has two phases. In the ingestion phase, documents are loaded, split into overlapping chunks, converted into dense vector embeddings by an embedding model, and stored in a vector index. In the query phase, the user's question is embedded with the same model, the nearest chunks are retrieved from the index, and the retrieved text is placed into a prompt for the generator model.
+
+FAISS
+
+FAISS (Facebook AI Similarity Search) is an open-source library for efficient similarity search and clustering of dense vectors. It was developed by Meta AI Research (formerly Facebook AI Research). FAISS is used to find the vectors in a large collection that are closest to a query vector, which is exactly the operation a RAG system needs to retrieve relevant document chunks.
+
+Similarity search in FAISS works by comparing the query vector with the stored vectors using a distance measure such as Euclidean (L2) distance or inner product. The simplest index, IndexFlatL2, performs an exact brute-force search over every vector. For very large collections FAISS also offers approximate indexes, such as inverted-file (IVF) and HNSW graph indexes, that trade a small amount of accuracy for much faster search, and it can run on GPUs.
+
+Embeddings
+
+An embedding model maps a piece of text to a fixed-length vector so that texts with similar meaning end up close together in vector space. all-MiniLM-L6-v2 is a small sentence-transformers model that produces 384-dimensional embeddings and runs quickly on a CPU, which makes it a common default for local RAG prototypes.
